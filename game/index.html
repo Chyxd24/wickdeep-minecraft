@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wickdeep — a lantern is a wall</title>
+  <meta name="description" content="Wickdeep is a voxel sandbox where light is structure. The Gloam eats unlit stone; every lamp you set is a wall it cannot pass.">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2307070d'/%3E%3Cpath d='M16 4c5 6 7 10 7 15a7 7 0 0 1-14 0c0-5 2-9 7-15z' fill='%23f2b45e'/%3E%3Cpath d='M16 13c2 2 3 4 3 6a3 3 0 0 1-6 0c0-2 1-4 3-6z' fill='%23fff1d0'/%3E%3C/svg%3E">
+</head>
+<body>
+  <canvas id="view" aria-label="Wickdeep voxel world"></canvas>
+
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="gloam-edge" aria-hidden="true"></div>
+
+  <section id="title" class="screen">
+    <div class="title-inner">
+      <p class="eyebrow"><span class="rule"></span> a voxel sandbox <span class="rule"></span></p>
+      <h1 class="wordmark" aria-label="Wickdeep">
+        <span>W</span><span>I</span><span>C</span><span>K</span><span>D</span><span>E</span><span>E</span><span>P</span>
+      </h1>
+      <p class="tagline">The dark is not empty. It grows.</p>
+      <p class="blurb">
+        Mine five embers from a seam that rots in shadow and carry them back to the gate.
+        Your lantern is the only light that moves — and every lamp you set becomes a wall
+        the Gloam cannot cross. Stand in your own light to breathe. Stay too long in the dark
+        and the wick goes out.
+      </p>
+
+      <div class="title-actions">
+        <button id="start" class="button primary" type="button">
+          <span class="flame" aria-hidden="true"></span> Light the wick
+        </button>
+        <span class="seed">seed <b id="seed-label">20261128</b></span>
+      </div>
+
+      <dl class="controls">
+        <div><dt>WASD</dt><dd>walk</dd></div>
+        <div><dt>Mouse</dt><dd>look</dd></div>
+        <div><dt>LMB</dt><dd>mine</dd></div>
+        <div><dt>RMB</dt><dd>place</dd></div>
+        <div><dt>1–3</dt><dd>choose block</dd></div>
+        <div><dt>Shift</dt><dd>sprint</dd></div>
+        <div><dt>E</dt><dd>bank embers</dd></div>
+        <div><dt>Esc</dt><dd>pause</dd></div>
+      </dl>
+
+      <p class="title-foot">
+        <span class="amber">Twist:</span> light is structure. The Gloam spreads through stone
+        that has none, so the map is rewritten by what you build — and by what you leave dark.
+      </p>
+    </div>
+    <div class="title-aside" aria-hidden="true">
+      <div class="lamp-mark">
+        <div class="lamp-glyph"></div>
+        <p>LANTERN<br><b>WICK 100</b></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="hud" class="hud" hidden>
+    <header class="hud-top">
+      <div class="hud-vitals">
+        <p class="hud-brand">WICKDEEP</p>
+        <div class="wick-line">
+          <span class="wick-label">wick</span>
+          <div class="wick-track"><div id="wick-fill" class="wick-fill"></div><div id="wick-flicker" class="wick-flicker"></div></div>
+          <span id="wick-value" class="wick-value">100</span>
+        </div>
+      </div>
+      <div class="hud-goal">
+        <p id="goal-kicker" class="goal-kicker">carry the embers home</p>
+        <p id="goal-text" class="goal-text"><b>0</b> / 5 banked</p>
+      </div>
+      <div class="hud-meta">
+        <p><span id="depth-value">0</span><small>m deep</small></p>
+        <p class="threat"><span id="threat-value">calm</span><small>gloam</small></p>
+      </div>
+    </header>
+
+    <div id="crosshair" class="crosshair" aria-hidden="true">
+      <span class="ch-dot"></span>
+      <span class="ch-arm top"></span><span class="ch-arm right"></span>
+      <span class="ch-arm bottom"></span><span class="ch-arm left"></span>
+      <div id="mine-ring" class="mine-ring"></div>
+    </div>
+    <p id="target-label" class="target-label"></p>
+
+    <div class="hud-bottom">
+      <div id="hotbar" class="hotbar" role="listbox" aria-label="blocks"></div>
+      <div class="hud-compass">
+        <span id="compass-arrow" class="compass-arrow">↑</span>
+        <span id="compass-text">gate — m</span>
+      </div>
+    </div>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="gloam-warning" class="gloam-warning" hidden>The Gloam is under your feet</div>
+  </section>
+
+  <section id="pause" class="screen overlay" hidden>
+    <div class="panel">
+      <p class="kicker">the lantern is still lit</p>
+      <h2>Paused</h2>
+      <p class="panel-copy">The Gloam waits. It is very patient.</p>
+      <div class="panel-actions">
+        <button id="resume" class="button primary" type="button">Return to the dark</button>
+        <button id="restart-pause" class="button ghost" type="button">New seam</button>
+      </div>
+      <p class="panel-note">Clicking back into the world restores mouse look. Press <kbd>M</kbd> to mute.</p>
+    </div>
+  </section>
+
+  <section id="end" class="screen overlay" hidden>
+    <div class="panel end-panel">
+      <p id="end-kicker" class="kicker">the gate remembers</p>
+      <h2 id="end-title">The gate opens</h2>
+      <p id="end-copy" class="panel-copy"></p>
+      <div id="end-stats" class="end-stats"></div>
+      <div class="panel-actions">
+        <button id="restart" class="button primary" type="button">Mine a new seam</button>
+      </div>
+      <p class="panel-note">Same seed, same seam. The Gloam grows differently every time.</p>
+    </div>
+  </section>
+
+  <div id="loading" class="loading">
+    <p>sealing the seam…</p>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
